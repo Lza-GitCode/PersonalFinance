@@ -1,0 +1,3 @@
+cd E:\Project_Soft\Kiro\Project_Manager_System\PersonalFinance
+venv\Scripts\activate
+python run.py

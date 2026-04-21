@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}个人资料 - 个人财务管理系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* 个人资料页面特殊样式 - 支持主题切换 */
+    .profile-info-card {
+        background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        transition: transform 0.3s ease;
+    }
+    
+    .profile-info-card,
+    .profile-info-card .card-header,
+    .profile-info-card h5,
+    .profile-info-card p,
+    .profile-info-card strong {
+        color: #fff !important;
+    }
+    
+    .profile-info-card .text-muted {
+        color: rgba(255,255,255,0.8) !important;
+    }
+    
+    .profile-info-card hr {
+        border-color: rgba(255,255,255,0.3) !important;
+    }
+    
+    .profile-info-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0.5rem 2rem rgba(0,0,0,0.15) !important;
+    }
+    
+    .profile-links-card {
+        background: linear-gradient(135deg, #1cc88a 0%, #17a673 100%);
+        transition: transform 0.3s ease;
+    }
+    
+    .profile-links-card,
+    .profile-links-card .card-header,
+    .profile-links-card h6,
+    .profile-links-card .list-group-item-action {
+        color: #fff !important;
+    }
+    
+    .profile-links-card .list-group-item-action {
+        border-color: rgba(255,255,255,0.2) !important;
+        background: transparent !important;
+    }
+    
+    .profile-links-card .list-group-item-action:hover {
+        background-color: rgba(255, 255, 255, 0.1) !important;
+        padding-left: 1.2rem !important;
+    }
+    
+    .profile-links-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0.5rem 2rem rgba(0,0,0,0.15) !important;
+    }
+    
+    .profile-links-card .list-group-item-action i {
+        transition: transform 0.2s ease;
+    }
+    
+    .profile-links-card .list-group-item-action:hover i {
+        transform: scale(1.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h5 class="m-0 font-weight-bold text-primary"><i class="fas fa-user me-2"></i>个人资料</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">用户名</label>
+                            <input type="text" class="form-control" value="{{ current_user.username }}" disabled>
+                            <small class="text-muted">用户名不可修改</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">{{ form.email.label.text }}</label>
+                            {{ form.email(class="form-control") }}
+                            {% for error in form.email.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="phone" class="form-label">{{ form.phone.label.text }}</label>
+                            {{ form.phone(class="form-control") }}
+                            {% for error in form.phone.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="currency" class="form-label">{{ form.currency.label.text }}</label>
+                            {{ form.currency(class="form-control") }}
+                            {% for error in form.currency.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="theme" class="form-label">主题设置</label>
+                        <select name="theme" class="form-select" id="theme">
+                            <option value="light" {{ 'selected' if (form.theme.data or 'light') == 'light' }}>浅色模式 (Light)</option>
+                            <option value="dark" {{ 'selected' if form.theme.data == 'dark' }}>深色模式 (Dark)</option>
+                            <option value="auto" {{ 'selected' if form.theme.data == 'auto' }}>自动跟随系统 (Auto)</option>
+                        </select>
+                        <small class="text-muted">选择您喜欢的界面主题</small>
+                    </div>
+                    
+                    <div class="mt-4">
+                        {{ form.submit(class="btn btn-primary") }}
+                        <a href="{{ url_for('main.dashboard') }}" class="btn btn-secondary">取消</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <!-- 账户信息卡片 -->
+        <div class="card shadow mb-4 profile-info-card">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold"><i class="fas fa-user-circle me-2"></i>账户信息</h6>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    <img class="img-profile rounded-circle mb-3"
+                         src="https://ui-avatars.com/api/?name={{ current_user.username }}&background=fff&color=4e73df&size=100"
+                         width="100" height="100">
+                    <h5 class="mb-1">{{ current_user.username }}</h5>
+                    <p class="small mb-0 text-muted">{{ current_user.email }}</p>
+                </div>
+                <hr>
+                <div class="small">
+                    <p class="mb-2"><strong>注册时间：</strong><span>{{ current_user.created_at.strftime('%Y-%m-%d') }}</span></p>
+                    <p class="mb-0"><strong>最后登录：</strong>
+                        <span>
+                        {{ current_user.last_login.strftime('%Y-%m-%d %H:%M') if current_user.last_login else '首次登录' }}
+                        </span>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 快速链接 -->
+        <div class="card shadow profile-links-card">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold"><i class="fas fa-link me-2"></i>快速链接</h6>
+            </div>
+            <div class="card-body p-0">
+                <a href="{{ url_for('transactions.index') }}" class="list-group-item list-group-item-action">
+                    <i class="fas fa-exchange-alt me-2"></i>我的交易记录
+                </a>
+                <a href="{{ url_for('budgets.index') }}" class="list-group-item list-group-item-action">
+                    <i class="fas fa-chart-pie me-2"></i>我的预算
+                </a>
+                <a href="{{ url_for('reminders.index') }}" class="list-group-item list-group-item-action">
+                    <i class="fas fa-bell me-2"></i>账单提醒
+                </a>
+                <a href="{{ url_for('reports.analysis') }}" class="list-group-item list-group-item-action">
+                    <i class="fas fa-chart-line me-2"></i>统计报表
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

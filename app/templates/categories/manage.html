@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+
+{% block title %}分类管理 - 个人财务管理系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* 分类图标样式优化 */
+    .category-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 1.4rem;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        transition: all 0.3s ease;
+    }
+    
+    .category-icon:hover {
+        transform: scale(1.1) rotate(5deg);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+    }
+    
+    .category-card {
+        border-radius: 12px;
+        transition: all 0.3s ease;
+        border: 1px solid var(--border-color);
+    }
+    
+    .category-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.12);
+    }
+    
+    .category-card .card-title {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.25rem;
+    }
+    
+    .category-card .text-muted {
+        font-size: 0.8rem;
+        color: var(--text-muted) !important;
+    }
+    
+    /* 系统分类卡片 */
+    .system-category-card {
+        border-radius: 10px;
+        transition: all 0.3s ease;
+        border: 1px solid var(--border-color);
+    }
+    
+    .system-category-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+    }
+    
+    .system-category-card .category-icon {
+        width: 48px;
+        height: 48px;
+        font-size: 1.2rem;
+    }
+    
+    .system-category-card small {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    
+    /* Dark 主题优化 */
+    [data-theme="dark"] .category-card {
+        background: #1a1f2e;
+        border-color: #2d3748;
+    }
+    
+    [data-theme="dark"] .category-card .card-title {
+        color: #f7fafc !important;
+    }
+    
+    [data-theme="dark"] .category-icon {
+        box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+    
+    [data-theme="dark"] .system-category-card {
+        background: #1a1f2e;
+        border-color: #2d3748;
+    }
+    
+    [data-theme="dark"] .system-category-card small {
+        color: #e2e8f0 !important;
+    }
+    
+    [data-theme="dark"] .card-header {
+        background: #252d3d !important;
+        color: #f7fafc !important;
+    }
+    
+    [data-theme="dark"] .card {
+        background: #1a1f2e;
+    }
+    
+    [data-theme="dark"] .card-body {
+        color: var(--text-primary);
+    }
+    
+    [data-theme="dark"] .dropdown-menu {
+        background: #252d3d;
+        border-color: #2d3748;
+    }
+    
+    [data-theme="dark"] .dropdown-item {
+        color: #e2e8f0;
+    }
+    
+    [data-theme="dark"] .dropdown-item:hover {
+        background: #2d3748;
+        color: #f7fafc;
+    }
+    
+    [data-theme="dark"] .text-muted {
+        color: #718096 !important;
+    }
+    
+    /* 收入/支出标题优化 */
+    .income-header {
+        background: linear-gradient(135deg, #1cc88a 0%, #17a673 100%) !important;
+        color: #fff !important;
+    }
+    
+    .expense-header {
+        background: linear-gradient(135deg, #e74a3b 0%, #be2617 100%) !important;
+        color: #fff !important;
+    }
+    
+    [data-theme="dark"] .income-header {
+        background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+    }
+    
+    [data-theme="dark"] .expense-header {
+        background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        <i class="fas fa-folder me-2"></i>分类管理
+    </h1>
+    <a href="{{ url_for('categories.create') }}" class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i>新建分类
+    </a>
+</div>
+
+<div class="row">
+    <!-- 收入分类 -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header py-3 income-header">
+                <h6 class="m-0 font-weight-bold"><i class="fas fa-arrow-up me-2"></i>收入分类</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {% for cat in user_categories if cat.type == 'income' %}
+                    <div class="col-6 col-md-4">
+                        <div class="card h-100 text-center position-relative category-card">
+                            <div class="card-body">
+                                <div class="category-icon mx-auto mb-3" style="background: linear-gradient(135deg, {{ cat.color }} 0%, {{ cat.color }}dd 100%);">
+                                    <i class="fas {{ cat.icon }}"></i>
+                                </div>
+                                <h6 class="card-title mb-1">{{ cat.name }}</h6>
+                                <small class="text-muted">{{ cat.get_transaction_count() }}笔</small>
+                            </div>
+                            <div class="position-absolute top-0 end-0 p-2">
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-link" data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><a class="dropdown-item" href="{{ url_for('categories.edit', id=cat.id) }}">
+                                            <i class="fas fa-edit me-2"></i>编辑
+                                        </a></li>
+                                        {% if not cat.is_system %}
+                                        <li><a class="dropdown-item text-danger" href="javascript:void(0)" 
+                                               onclick="deleteCategory({{ cat.id }})">
+                                            <i class="fas fa-trash me-2"></i>删除
+                                        </a></li>
+                                        {% endif %}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    
+                    {% if user_categories|selectattr('type', 'equalto', 'income')|list|length == 0 %}
+                    <div class="col-12 text-center py-4 text-muted">
+                        <i class="fas fa-folder-open fa-2x mb-2"></i>
+                        <p>暂无自定义收入分类</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 支出分类 -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header py-3 expense-header">
+                <h6 class="m-0 font-weight-bold"><i class="fas fa-arrow-down me-2"></i>支出分类</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {% for cat in user_categories if cat.type == 'expense' %}
+                    <div class="col-6 col-md-4">
+                        <div class="card h-100 text-center position-relative category-card">
+                            <div class="card-body">
+                                <div class="category-icon mx-auto mb-3" style="background: linear-gradient(135deg, {{ cat.color }} 0%, {{ cat.color }}dd 100%);">
+                                    <i class="fas {{ cat.icon }}"></i>
+                                </div>
+                                <h6 class="card-title mb-1">{{ cat.name }}</h6>
+                                <small class="text-muted">{{ cat.get_transaction_count() }}笔</small>
+                            </div>
+                            <div class="position-absolute top-0 end-0 p-2">
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-link" data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><a class="dropdown-item" href="{{ url_for('categories.edit', id=cat.id) }}">
+                                            <i class="fas fa-edit me-2"></i>编辑
+                                        </a></li>
+                                        {% if not cat.is_system %}
+                                        <li><a class="dropdown-item text-danger" href="javascript:void(0)" 
+                                               onclick="deleteCategory({{ cat.id }})">
+                                            <i class="fas fa-trash me-2"></i>删除
+                                        </a></li>
+                                        {% endif %}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    
+                    {% if user_categories|selectattr('type', 'equalto', 'expense')|list|length == 0 %}
+                    <div class="col-12 text-center py-4 text-muted">
+                        <i class="fas fa-folder-open fa-2x mb-2"></i>
+                        <p>暂无自定义支出分类</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 系统分类 -->
+<div class="card shadow">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-star me-2"></i>系统预设分类</h6>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for cat in system_categories %}
+            <div class="col-4 col-md-3 col-lg-2">
+                <div class="card h-100 text-center system-category-card">
+                    <div class="card-body py-3">
+                        <div class="category-icon mx-auto mb-2" style="background: linear-gradient(135deg, {{ cat.color }} 0%, {{ cat.color }}dd 100%);">
+                            <i class="fas {{ cat.icon }}"></i>
+                        </div>
+                        <small>{{ cat.name }}</small>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- 删除分类表单 -->
+<form id="deleteCategoryForm" method="POST" style="display: none;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+</form>
+
+<script>
+function deleteCategory(id) {
+    if (confirm('确定要删除这个分类吗？')) {
+        const form = document.getElementById('deleteCategoryForm');
+        form.action = '{{ url_for("categories.delete", id=0) }}'.replace('0', id);
+        form.submit();
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,348 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 个人财务管理系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* 首页英雄区域优化 */
+    .hero-section {
+        padding: 80px 0;
+        background: linear-gradient(135deg, rgba(78, 115, 223, 0.05) 0%, rgba(34, 74, 190, 0.05) 100%);
+        border-radius: 20px;
+        margin: 40px 20px;
+        border: 2px solid var(--border-color);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        transition: all 0.3s ease;
+    }
+    
+    .hero-section:hover {
+        box-shadow: 0 15px 40px rgba(0,0,0,0.12);
+        transform: translateY(-2px);
+    }
+    
+    .hero-section h1 {
+        font-size: 3rem;
+        font-weight: 900;
+        background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 1.5rem;
+    }
+    
+    .hero-section .lead {
+        font-size: 1.3rem;
+        color: var(--text-secondary);
+        margin-bottom: 2rem;
+    }
+    
+    /* 按钮组优化 */
+    .hero-buttons {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    
+    .hero-buttons .btn {
+        padding: 0.875rem 2.5rem;
+        font-size: 1.1rem;
+        font-weight: 700;
+        border-radius: 50px;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+        box-shadow: 0 4px 15px rgba(78, 115, 223, 0.4);
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(78, 115, 223, 0.5);
+    }
+    
+    .btn-outline-secondary {
+        border-color: var(--border-color);
+        color: var(--text-primary);
+        background: transparent;
+    }
+    
+    .btn-outline-secondary:hover {
+        background: var(--bg-secondary);
+        border-color: var(--text-secondary);
+        transform: translateY(-3px);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    /* 功能卡片优化 */
+    .feature-card {
+        background: var(--bg-secondary);
+        border: 2px solid var(--border-color);
+        border-radius: 16px;
+        padding: 2.5rem 2rem;
+        height: 100%;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .feature-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--primary) 0%, var(--info) 100%);
+        transform: scaleX(0);
+        transition: transform 0.3s ease;
+    }
+    
+    .feature-card:hover::before {
+        transform: scaleX(1);
+    }
+    
+    .feature-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.12);
+        border-color: var(--primary);
+    }
+    
+    .feature-card .icon-wrapper {
+        width: 100px;
+        height: 100px;
+        margin: 0 auto 1.5rem;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, rgba(78, 115, 223, 0.1) 0%, rgba(78, 115, 223, 0.05) 100%);
+        transition: all 0.3s ease;
+    }
+    
+    .feature-card:hover .icon-wrapper {
+        transform: scale(1.1) rotate(5deg);
+        background: linear-gradient(135deg, rgba(78, 115, 223, 0.15) 0%, rgba(78, 115, 223, 0.1) 100%);
+    }
+    
+    .feature-card .icon-wrapper i {
+        font-size: 2.5rem;
+    }
+    
+    .feature-card .card-title {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: var(--text-primary);
+        margin-bottom: 1rem;
+    }
+    
+    .feature-card .card-text {
+        font-size: 1rem;
+        line-height: 1.7;
+        color: var(--text-secondary);
+    }
+    
+    /* 不同功能卡片的图标颜色 */
+    .feature-card.income-expense .icon-wrapper {
+        background: linear-gradient(135deg, rgba(78, 115, 223, 0.15) 0%, rgba(78, 115, 223, 0.05) 100%);
+    }
+    
+    .feature-card.income-expense .icon-wrapper i {
+        color: var(--primary);
+    }
+    
+    .feature-card.analysis .icon-wrapper {
+        background: linear-gradient(135deg, rgba(28, 200, 138, 0.15) 0%, rgba(28, 200, 138, 0.05) 100%);
+    }
+    
+    .feature-card.analysis .icon-wrapper i {
+        color: var(--success);
+    }
+    
+    .feature-card.reminder .icon-wrapper {
+        background: linear-gradient(135deg, rgba(246, 194, 62, 0.15) 0%, rgba(246, 194, 62, 0.05) 100%);
+    }
+    
+    .feature-card.reminder .icon-wrapper i {
+        color: var(--warning);
+    }
+    
+    /* Dark 主题优化 */
+    [data-theme="dark"] .hero-section {
+        background: linear-gradient(135deg, rgba(78, 115, 223, 0.08) 0%, rgba(34, 74, 190, 0.08) 100%);
+        border-color: #2d3748;
+    }
+    
+    [data-theme="dark"] .feature-card {
+        background: #1a1f2e;
+        border-color: #2d3748;
+    }
+    
+    [data-theme="dark"] .feature-card:hover {
+        border-color: #4e73df;
+    }
+    
+    [data-theme="dark"] .feature-card .card-title {
+        color: #f7fafc;
+    }
+    
+    [data-theme="dark"] .feature-card .card-text {
+        color: #a0aec0;
+    }
+    
+    [data-theme="dark"] .hero-section h1 {
+        background: linear-gradient(135deg, #6a8fef 0%, #8a9fef 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    [data-theme="dark"] .hero-section .lead {
+        color: #a0aec0;
+    }
+    
+    /* 响应式 */
+    @media (max-width: 768px) {
+        .hero-section {
+            padding: 40px 20px;
+            margin: 20px 10px;
+        }
+        
+        .hero-section h1 {
+            font-size: 2rem;
+        }
+        
+        .hero-buttons {
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .hero-buttons .btn {
+            width: 100%;
+            max-width: 300px;
+        }
+        
+        .feature-card {
+            padding: 2rem 1.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content_guest %}
+<div class="container">
+    <!-- 英雄区域 -->
+    <div class="hero-section">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <h1>
+                    <i class="fas fa-wallet me-3"></i>
+                    个人财务管理系统
+                </h1>
+                <p class="lead">
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    轻松管理您的收支
+                    <i class="fas fa-check-circle text-success me-2 ms-4"></i>
+                    掌握财务状况
+                </p>
+                <div class="hero-buttons">
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary">
+                        <i class="fas fa-user-plus me-2"></i>免费注册
+                    </a>
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-sign-in-alt me-2"></i>立即登录
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 功能卡片 -->
+    <div class="row g-4 mt-4 mb-5">
+        <div class="col-md-4">
+            <div class="feature-card income-expense">
+                <div class="icon-wrapper">
+                    <i class="fas fa-exchange-alt"></i>
+                </div>
+                <h5 class="card-title">收支管理</h5>
+                <p class="card-text">
+                    <i class="fas fa-pen me-2 text-muted"></i>
+                    轻松记录每一笔收入和支出
+                    <br>
+                    <i class="fas fa-tags me-2 text-muted"></i>
+                    支持自定义分类和备注
+                </p>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="feature-card analysis">
+                <div class="icon-wrapper">
+                    <i class="fas fa-chart-pie"></i>
+                </div>
+                <h5 class="card-title">统计分析</h5>
+                <p class="card-text">
+                    <i class="fas fa-chart-line me-2 text-muted"></i>
+                    可视化图表展示收支趋势
+                    <br>
+                    <i class="fas fa-brain me-2 text-muted"></i>
+                    帮助您了解消费习惯
+                </p>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="feature-card reminder">
+                <div class="icon-wrapper">
+                    <i class="fas fa-bell"></i>
+                </div>
+                <h5 class="card-title">账单提醒</h5>
+                <p class="card-text">
+                    <i class="fas fa-clock me-2 text-muted"></i>
+                    设置定期账单提醒
+                    <br>
+                    <i class="fas fa-check me-2 text-muted"></i>
+                    不再错过待支付账单
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 更多特性 -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-6">
+            <div class="feature-card">
+                <div class="icon-wrapper" style="background: linear-gradient(135deg, rgba(108, 117, 125, 0.15) 0%, rgba(108, 117, 125, 0.05) 100%);">
+                    <i class="fas fa-shield-alt" style="color: var(--text-muted);"></i>
+                </div>
+                <h5 class="card-title">安全保密</h5>
+                <p class="card-text">
+                    <i class="fas fa-lock me-2 text-muted"></i>
+                    密码加密存储
+                    <br>
+                    <i class="fas fa-user-shield me-2 text-muted"></i>
+                    数据本地保存，隐私安全
+                </p>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="feature-card">
+                <div class="icon-wrapper" style="background: linear-gradient(135deg, rgba(54, 185, 204, 0.15) 0%, rgba(54, 185, 204, 0.05) 100%);">
+                    <i class="fas fa-download" style="color: var(--info);"></i>
+                </div>
+                <h5 class="card-title">数据导出</h5>
+                <p class="card-text">
+                    <i class="fas fa-file-excel me-2 text-muted"></i>
+                    支持 Excel/CSV 格式导出
+                    <br>
+                    <i class="fas fa-print me-2 text-muted"></i>
+                    方便备份和数据分析
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

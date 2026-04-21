@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - 个人财务管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h5 class="m-0 font-weight-bold text-primary">{{ title }}</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="mb-3">
+                        <label for="category_id" class="form-label">{{ form.category_id.label.text }}</label>
+                        {{ form.category_id(class="form-select") }}
+                        {% for error in form.category_id.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="amount" class="form-label">{{ form.amount.label.text }}</label>
+                        <div class="input-group">
+                            <span class="input-group-text">¥</span>
+                            {{ form.amount(class="form-control", step="0.01") }}
+                        </div>
+                        {% for error in form.amount.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="period" class="form-label">{{ form.period.label.text }}</label>
+                        {{ form.period(class="form-select") }}
+                        {% for error in form.period.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="year" class="form-label">{{ form.year.label.text }}</label>
+                            {{ form.year(class="form-control") }}
+                            {% for error in form.year.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-6" id="monthField">
+                            <label for="month" class="form-label">{{ form.month.label.text }}</label>
+                            {{ form.month(class="form-control") }}
+                            {% for error in form.month.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('budgets.index') }}" class="btn btn-secondary">取消</a>
+                        {{ form.submit(class="btn btn-primary") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const periodSelect = document.getElementById('period');
+const monthField = document.getElementById('monthField');
+
+function toggleMonthField() {
+    if (periodSelect.value === 'monthly') {
+        monthField.style.display = '';
+    } else {
+        monthField.style.display = 'none';
+    }
+}
+
+periodSelect.addEventListener('change', toggleMonthField);
+toggleMonthField();
+</script>
+{% endblock %}

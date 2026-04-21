@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}微信登录 - 个人财务管理系统{% endblock %}
+
+{% block content_guest %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card shadow-lg">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <h1 class="h4 text-gray-900 mb-4">
+                        <i class="fab fa-weixin text-success me-2"></i>
+                        微信登录
+                    </h1>
+                    <p class="text-muted">使用微信扫码登录更安全</p>
+                </div>
+
+                {% if not configured %}
+                <!-- 未配置提示 -->
+                <div class="alert alert-warning" role="alert">
+                    <h5 class="alert-heading"><i class="fas fa-exclamation-triangle"></i> 微信登录未配置</h5>
+                    <p>微信登录需要配置微信开放平台应用。当前可以使用以下方式登录：</p>
+                    <ul>
+                        <li><strong>短信验证码登录</strong> - 推荐使用，简单快捷</li>
+                        <li><strong>账号密码登录</strong> - 传统方式</li>
+                    </ul>
+                    <hr>
+                    <p class="mb-0">
+                        <a href="{{ url_for('auth.sms_login') }}" class="btn btn-success">
+                            <i class="fas fa-mobile-alt"></i> 短信登录
+                        </a>
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-primary">
+                            <i class="fas fa-user"></i> 账号密码登录
+                        </a>
+                    </p>
+                </div>
+                {% else %}
+                <!-- 微信二维码 -->
+                <div class="text-center">
+                    <div id="wechat_qrcode" style="width: 300px; height: 300px; margin: 0 auto;">
+                        <!-- 这里显示微信二维码 -->
+                        <img src="{{ qrcode_url }}" alt="微信扫码登录" style="width: 100%;">
+                    </div>
+                    <p class="mt-3 text-muted">
+                        <i class="fab fa-weixin"></i> 使用微信扫描二维码登录
+                    </p>
+                </div>
+                {% endif %}
+
+                <hr class="my-4">
+
+                <div class="text-center">
+                    <p class="mb-0">
+                        <a href="{{ url_for('auth.login') }}">返回其他登录方式</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

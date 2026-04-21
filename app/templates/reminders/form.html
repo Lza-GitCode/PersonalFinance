@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - 个人财务管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h5 class="m-0 font-weight-bold text-primary">{{ title }}</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="mb-3">
+                        <label for="name" class="form-label">{{ form.name.label.text }}</label>
+                        {{ form.name(class="form-control") }}
+                        {% for error in form.name.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="amount" class="form-label">{{ form.amount.label.text }}</label>
+                            <div class="input-group">
+                                <span class="input-group-text">¥</span>
+                                {{ form.amount(class="form-control", step="0.01") }}
+                            </div>
+                            {% for error in form.amount.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="category_id" class="form-label">{{ form.category_id.label.text }}</label>
+                            {{ form.category_id(class="form-select") }}
+                            {% for error in form.category_id.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="frequency" class="form-label">{{ form.frequency.label.text }}</label>
+                            {{ form.frequency(class="form-select") }}
+                            {% for error in form.frequency.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-6" id="dayOfMonthField">
+                            <label for="day_of_month" class="form-label">每月日期</label>
+                            {{ form.day_of_month(class="form-control") }}
+                            <small class="text-muted">1-31 日</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="next_due_date" class="form-label">{{ form.next_due_date.label.text }}</label>
+                            {{ form.next_due_date(class="form-control") }}
+                            {% for error in form.next_due_date.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="notify_days_before" class="form-label">{{ form.notify_days_before.label.text }}</label>
+                            {{ form.notify_days_before(class="form-control") }}
+                            <small class="text-muted">提前天数</small>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        {{ form.is_active(class="form-check-input") }}
+                        <label class="form-check-label" for="is_active">{{ form.is_active.label.text }}</label>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('reminders.index') }}" class="btn btn-secondary">取消</a>
+                        {{ form.submit(class="btn btn-primary") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const frequencySelect = document.getElementById('frequency');
+const dayOfMonthField = document.getElementById('dayOfMonthField');
+
+function toggleDayOfMonthField() {
+    const freq = frequencySelect.value;
+    if (freq === 'monthly' || freq === 'yearly') {
+        dayOfMonthField.style.display = '';
+    } else {
+        dayOfMonthField.style.display = 'none';
+    }
+}
+
+frequencySelect.addEventListener('change', toggleDayOfMonthField);
+toggleDayOfMonthField();
+</script>
+{% endblock %}

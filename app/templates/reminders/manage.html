@@ -1,0 +1,364 @@
+{% extends "base.html" %}
+
+{% block title %}账单提醒 - 个人财务管理系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Dark 主题优化 */
+    [data-theme="dark"] .stats-card .stats-label {
+        color: #a0aec0 !important;
+    }
+    
+    [data-theme="dark"] .stats-card .stats-value {
+        color: #f7fafc !important;
+    }
+    
+    [data-theme="dark"] .card-header {
+        background: #252d3d !important;
+        color: #f7fafc !important;
+    }
+    
+    [data-theme="dark"] .card {
+        background: #1a1f2e;
+    }
+    
+    [data-theme="dark"] .card-body {
+        color: var(--text-primary);
+    }
+    
+    [data-theme="dark"] .reminder-card.due {
+        background: rgba(231, 74, 59, 0.15);
+        border-color: #e74a3b;
+    }
+    
+    [data-theme="dark"] .reminder-card.upcoming {
+        background: rgba(246, 194, 62, 0.15);
+        border-color: #f6c23e;
+    }
+    
+    [data-theme="dark"] .table {
+        color: #e2e8f0;
+    }
+    
+    [data-theme="dark"] .table thead th {
+        background: #252d3d;
+        color: #f7fafc !important;
+    }
+    
+    [data-theme="dark"] .table tbody td {
+        border-color: #2d3748;
+        color: #e2e8f0;
+    }
+    
+    [data-theme="dark"] .text-muted {
+        color: #718096 !important;
+    }
+    
+    [data-theme="dark"] .badge {
+        color: #fff !important;
+    }
+    
+    [data-theme="dark"] .dropdown-menu {
+        background: #252d3d;
+        border-color: #2d3748;
+    }
+    
+    [data-theme="dark"] .dropdown-item {
+        color: #e2e8f0;
+    }
+    
+    [data-theme="dark"] .dropdown-item:hover {
+        background: #2d3748;
+        color: #f7fafc;
+    }
+    
+    /* 已禁用标签优化 */
+    [data-theme="dark"] .stats-card.secondary {
+        background: #2d3748;
+    }
+    
+    [data-theme="dark"] .stats-card.secondary .stats-label {
+        color: #9ca3af !important;
+    }
+    
+    [data-theme="dark"] .stats-card.secondary .stats-value {
+        color: #d1d5db !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        <i class="fas fa-bell me-2"></i>账单提醒
+    </h1>
+    <a href="{{ url_for('reminders.create') }}" class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i>新建提醒
+    </a>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stats-card danger h-100">
+            <div class="stats-label">已到期</div>
+            <div class="stats-value">{{ due_reminders|length }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card warning h-100">
+            <div class="stats-label">即将到期</div>
+            <div class="stats-value">{{ upcoming_reminders|length }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card success h-100">
+            <div class="stats-label">进行中</div>
+            <div class="stats-value">{{ active_reminders|length }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card secondary h-100">
+            <div class="stats-label">已禁用</div>
+            <div class="stats-value">{{ inactive_reminders|length }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- 到期提醒 -->
+{% if due_reminders %}
+<div class="card shadow mb-4 border-danger">
+    <div class="card-header bg-danger text-white py-3">
+        <h6 class="m-0 font-weight-bold"><i class="fas fa-exclamation-triangle me-2"></i>已到期账单</h6>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for reminder in due_reminders %}
+            <div class="col-md-6 col-lg-4">
+                <div class="reminder-card due">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="mb-1">{{ reminder.name }}</h6>
+                            <small class="text-muted">
+                                <i class="fas {{ reminder.category.icon }} me-1"></i>
+                                {{ reminder.category.name }}
+                            </small>
+                            <br>
+                            <small class="text-danger">
+                                <i class="fas fa-calendar me-1"></i>
+                                {{ reminder.next_due_date.strftime('%Y-%m-%d') }}
+                                {% if reminder.is_overdue() %}
+                                <span class="badge bg-danger">逾期 {{ reminder.days_until_due()|abs }}天</span>
+                                {% else %}
+                                <span class="badge bg-warning">今天到期</span>
+                                {% endif %}
+                            </small>
+                        </div>
+                        <div class="text-end">
+                            <div class="text-danger fw-bold fs-5">¥{{ "%.2f"|format(reminder.amount) }}</div>
+                            <div class="mt-2">
+                                <form method="POST" action="{{ url_for('reminders.mark_paid', id=reminder.id) }}" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="fas fa-check me-1"></i>已付
+                                    </button>
+                                </form>
+                                <a href="{{ url_for('reminders.edit', id=reminder.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 即将到期 -->
+{% if upcoming_reminders %}
+<div class="card shadow mb-4 border-warning">
+    <div class="card-header bg-warning py-3">
+        <h6 class="m-0 font-weight-bold"><i class="fas fa-clock me-2"></i>即将到期</h6>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for reminder in upcoming_reminders %}
+            <div class="col-md-6 col-lg-4">
+                <div class="reminder-card upcoming">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="mb-1">{{ reminder.name }}</h6>
+                            <small class="text-muted">
+                                <i class="fas {{ reminder.category.icon }} me-1"></i>
+                                {{ reminder.category.name }}
+                            </small>
+                            <br>
+                            <small class="text-warning">
+                                <i class="fas fa-clock me-1"></i>
+                                {{ reminder.days_until_due() }}天后到期
+                            </small>
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-bold">¥{{ "%.2f"|format(reminder.amount) }}</div>
+                            <div class="mt-2">
+                                <a href="{{ url_for('reminders.edit', id=reminder.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 活跃提醒 -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-check-circle me-2"></i>活跃提醒
+        </h6>
+    </div>
+    <div class="card-body">
+        {% if active_reminders %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>账单名称</th>
+                        <th>分类</th>
+                        <th>金额</th>
+                        <th>频率</th>
+                        <th>下次到期</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reminder in active_reminders %}
+                    <tr>
+                        <td>
+                            <strong>{{ reminder.name }}</strong>
+                        </td>
+                        <td>
+                            <i class="fas {{ reminder.category.icon }} me-1" style="color: {{ reminder.category.color }}"></i>
+                            {{ reminder.category.name }}
+                        </td>
+                        <td class="fw-bold">¥{{ "%.2f"|format(reminder.amount) }}</td>
+                        <td>
+                            <span class="badge bg-info">{{ reminder.frequency_label }}</span>
+                        </td>
+                        <td>
+                            {{ reminder.next_due_date.strftime('%Y-%m-%d') }}
+                            {% if reminder.is_due() %}
+                            <span class="badge bg-danger ms-1">到期</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if reminder.is_overdue() %}
+                            <span class="badge bg-danger">逾期</span>
+                            {% elif reminder.is_due() %}
+                            <span class="badge bg-warning">到期</span>
+                            {% else %}
+                            <span class="badge bg-success">正常</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <form method="POST" action="{{ url_for('reminders.mark_paid', id=reminder.id) }}" class="d-inline">
+                                    <button type="submit" class="btn btn-success" title="标记已付">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                </form>
+                                <a href="{{ url_for('reminders.edit', id=reminder.id) }}" class="btn btn-outline-primary">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <form method="POST" action="{{ url_for('reminders.toggle', id=reminder.id) }}" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-secondary" title="禁用">
+                                        <i class="fas fa-pause"></i>
+                                    </button>
+                                </form>
+                                <button type="button" class="btn btn-outline-danger" 
+                                        onclick="deleteReminder({{ reminder.id }})" title="删除">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">暂无活跃提醒</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 已禁用提醒 -->
+{% if inactive_reminders %}
+<div class="card shadow">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-secondary">
+            <i class="fas fa-pause-circle me-2"></i>已禁用提醒
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>账单名称</th>
+                        <th>金额</th>
+                        <th>频率</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reminder in inactive_reminders %}
+                    <tr>
+                        <td>{{ reminder.name }}</td>
+                        <td>¥{{ "%.2f"|format(reminder.amount) }}</td>
+                        <td>{{ reminder.frequency_label }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <form method="POST" action="{{ url_for('reminders.toggle', id=reminder.id) }}" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-success">
+                                        <i class="fas fa-play"></i> 启用
+                                    </button>
+                                </form>
+                                <button type="button" class="btn btn-outline-danger" 
+                                        onclick="deleteReminder({{ reminder.id }})">
+                                    <i class="fas fa-trash"></i> 删除
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 删除表单 -->
+<form id="deleteReminderForm" method="POST" style="display: none;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+</form>
+
+<script>
+function deleteReminder(id) {
+    if (confirm('确定要删除这个提醒吗？')) {
+        const form = document.getElementById('deleteReminderForm');
+        form.action = '{{ url_for("reminders.delete", id=0) }}'.replace('0', id);
+        form.submit();
+    }
+}
+</script>
+{% endblock %}

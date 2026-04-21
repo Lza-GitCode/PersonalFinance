@@ -1,0 +1,407 @@
+{% extends "base.html" %}
+
+{% block title %}AI 设置 - 个人财务管理系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .settings-container {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+    
+    .provider-card {
+        border: 2px solid #e3e6f0;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 15px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .provider-card:hover {
+        border-color: #4e73df;
+        box-shadow: 0 5px 15px rgba(78, 115, 223, 0.2);
+        transform: translateY(-2px);
+    }
+    
+    .provider-card.selected {
+        border-color: #1cc88a;
+        background: linear-gradient(135deg, rgba(28, 200, 138, 0.05) 0%, rgba(28, 200, 138, 0.1) 100%);
+    }
+    
+    .provider-card .provider-name {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #4e73df;
+    }
+    
+    .provider-card .provider-models {
+        font-size: 0.9rem;
+        color: #858796;
+    }
+    
+    .provider-card .provider-price {
+        font-size: 0.85rem;
+        color: #1cc88a;
+    }
+    
+    .config-section {
+        background: #f8f9fc;
+        border-radius: 10px;
+        padding: 20px;
+        margin-top: 20px;
+    }
+    
+    .test-result {
+        display: none;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 15px;
+    }
+    
+    .test-result.success {
+        background: #d4edda;
+        border: 1px solid #c3e6cb;
+        color: #155724;
+    }
+    
+    .test-result.error {
+        background: #f8d7da;
+        border: 1px solid #f5c6cb;
+        color: #721c24;
+    }
+    
+    .badge-default {
+        background: #1cc88a;
+        color: white;
+    }
+    
+    /* 深色主题支持 */
+    [data-theme="dark"] .provider-card {
+        border-color: #2d3748;
+        background: #1a1f2e;
+    }
+    
+    [data-theme="dark"] .provider-card:hover {
+        border-color: #4e73df;
+    }
+    
+    [data-theme="dark"] .provider-card.selected {
+        border-color: #1cc88a;
+        background: linear-gradient(135deg, rgba(28, 200, 138, 0.1) 0%, rgba(28, 200, 138, 0.2) 100%);
+    }
+    
+    [data-theme="dark"] .provider-card .provider-name {
+        color: #6a8fef;
+    }
+    
+    [data-theme="dark"] .provider-card .provider-models,
+    [data-theme="dark"] .provider-card .provider-price {
+        color: #a0aec0;
+    }
+    
+    [data-theme="dark"] .config-section {
+        background: #1a1f2e;
+    }
+    
+    [data-theme="dark"] .test-result.success {
+        background: rgba(28, 200, 138, 0.15);
+        border-color: #1cc88a;
+        color: #6ee7b7;
+    }
+    
+    [data-theme="dark"] .test-result.error {
+        background: rgba(231, 74, 59, 0.15);
+        border-color: #e74a3b;
+        color: #fca5a5;
+    }
+    
+    [data-theme="dark"] .card {
+        background: #1a1f2e;
+    }
+    
+    [data-theme="dark"] .card-header {
+        background: #252d3d;
+        color: #f7fafc !important;
+    }
+    
+    [data-theme="dark"] .card-body {
+        color: #f7fafc;
+    }
+    
+    [data-theme="dark"] .form-control,
+    [data-theme="dark"] .form-select {
+        background: #1a1f2e;
+        border-color: #2d3748;
+        color: #f7fafc;
+    }
+    
+    [data-theme="dark"] .form-label {
+        color: #f7fafc;
+    }
+    
+    [data-theme="dark"] .text-muted {
+        color: #718096 !important;
+    }
+    
+    [data-theme="dark"] h6 {
+        color: #f7fafc !important;
+    }
+    
+    [data-theme="dark"] li {
+        color: #e2e8f0;
+    }
+    
+    [data-theme="dark"] a {
+        color: #6a8fef;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="settings-container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-gray-800">
+            <i class="fas fa-cog me-2"></i>AI 设置
+        </h1>
+        <a href="{{ url_for('ai.chat_page') }}" class="btn btn-outline-primary">
+            <i class="fas fa-robot me-1"></i>返回 AI 助手
+        </a>
+    </div>
+    
+    <!-- 厂商选择 -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h5 class="m-0 font-weight-bold text-primary">选择 LLM 服务商</h5>
+        </div>
+        <div class="card-body">
+            <div class="row" id="providerList">
+                {% for key, provider in providers.items() %}
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="provider-card {{ 'selected' if key == current_provider else '' }}" 
+                         data-provider="{{ key }}"
+                         onclick="selectProvider('{{ key }}')">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="provider-name">{{ provider.name }}</div>
+                            {% if key == 'deepseek' %}
+                            <span class="badge badge-default">默认</span>
+                            {% endif %}
+                        </div>
+                        <div class="provider-models mb-2">
+                            <i class="fas fa-microchip me-1"></i>
+                            模型：{{ ', '.join(provider.models) }}
+                        </div>
+                        <div class="provider-price">
+                            <i class="fas fa-tag me-1"></i>
+                            价格：{{ provider.price }}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- 配置表单 -->
+    <div class="card shadow">
+        <div class="card-header py-3">
+            <h5 class="m-0 font-weight-bold text-primary">
+                <i class="fas fa-wrench me-2"></i>配置参数
+            </h5>
+        </div>
+        <div class="card-body">
+            <form id="configForm">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="provider" class="form-label">服务商</label>
+                        <input type="text" class="form-control" id="provider" readonly>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="model" class="form-label">模型</label>
+                        <select class="form-select" id="model">
+                            <!-- 动态填充 -->
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="api_key" class="form-label">API Key</label>
+                    <input type="password" class="form-control" id="api_key" 
+                           placeholder="请输入 API Key">
+                    <small class="text-muted">您的 API Key 将被加密存储</small>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="base_url" class="form-label">Base URL</label>
+                    <input type="text" class="form-control" id="base_url" 
+                           placeholder="API 基础 URL">
+                </div>
+                
+                <div class="mb-3 form-check">
+                    <input type="checkbox" class="form-check-input" id="enabled">
+                    <label class="form-check-label" for="enabled">启用 AI 助手</label>
+                </div>
+                
+                <div class="d-flex justify-content-between">
+                    <button type="button" class="btn btn-info" onclick="testConnection()">
+                        <i class="fas fa-plug me-1"></i>测试连接
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i>保存配置
+                    </button>
+                </div>
+            </form>
+            
+            <!-- 测试结果显示 -->
+            <div id="testResult" class="test-result"></div>
+        </div>
+    </div>
+    
+    <!-- 使用说明 -->
+    <div class="card shadow mt-4">
+        <div class="card-header py-3">
+            <h5 class="m-0 font-weight-bold text-primary">
+                <i class="fas fa-book me-2"></i>使用说明
+            </h5>
+        </div>
+        <div class="card-body">
+            <h6>如何获取 API Key？</h6>
+            <ol>
+                <li><strong>DeepSeek</strong>：访问 <a href="https://platform.deepseek.com/" target="_blank">DeepSeek 开放平台</a> 注册并创建 API Key</li>
+                <li><strong>百度文心一言</strong>：访问 <a href="https://cloud.baidu.com/product/wenxinworkshop" target="_blank">百度智能云</a> 申请</li>
+                <li><strong>阿里通义千问</strong>：访问 <a href="https://www.aliyun.com/product/dashscope" target="_blank">阿里云百炼</a> 申请</li>
+                <li><strong>讯飞星火</strong>：访问 <a href="https://xinghuo.xfyun.cn/" target="_blank">讯飞开放平台</a> 申请</li>
+                <li><strong>智谱 AI</strong>：访问 <a href="https://open.bigmodel.cn/" target="_blank">智谱 AI 开放平台</a> 申请</li>
+            </ol>
+            
+            <h6 class="mt-4">费用说明</h6>
+            <ul>
+                <li><strong>DeepSeek</strong>：新用户赠送 ¥10-20 元，约可用 2500-5000 次对话</li>
+                <li><strong>其他厂商</strong>：价格相近，具体请咨询官方</li>
+            </ul>
+            
+            <h6 class="mt-4">混合模式</h6>
+            <p>系统采用混合模式：简单查询（如"这个月花了多少钱"）使用本地规则引擎（免费），复杂问题（如"帮我分析消费习惯"）使用 LLM（付费）。</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const PROVIDERS = {{ providers | tojson }};
+let currentProvider = '{{ current_provider }}';
+
+// 选择服务商
+function selectProvider(provider) {
+    currentProvider = provider;
+    
+    // 更新选中状态
+    document.querySelectorAll('.provider-card').forEach(card => {
+        card.classList.remove('selected');
+    });
+    document.querySelector(`[data-provider="${provider}"]`).classList.add('selected');
+    
+    // 更新表单
+    document.getElementById('provider').value = PROVIDERS[provider].name;
+    
+    // 更新模型选项
+    const modelSelect = document.getElementById('model');
+    modelSelect.innerHTML = '';
+    PROVIDERS[provider].models.forEach(model => {
+        const option = document.createElement('option');
+        option.value = model;
+        option.textContent = model;
+        if (model === PROVIDERS[provider].default_model) {
+            option.selected = true;
+        }
+        modelSelect.appendChild(option);
+    });
+    
+    // 更新 Base URL
+    document.getElementById('base_url').value = PROVIDERS[provider].default_base_url;
+}
+
+// 测试连接
+function testConnection() {
+    const resultDiv = document.getElementById('testResult');
+    resultDiv.style.display = 'block';
+    resultDiv.className = 'test-result';
+    resultDiv.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>正在测试连接...';
+    
+    fetch('/ai_settings/api/test', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            provider: currentProvider,
+            api_key: document.getElementById('api_key').value,
+            base_url: document.getElementById('base_url').value,
+            model: document.getElementById('model').value
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            resultDiv.className = 'test-result success';
+            resultDiv.innerHTML = `<i class="fas fa-check-circle me-2"></i>${data.message} - 模型：${data.model}`;
+        } else {
+            resultDiv.className = 'test-result error';
+            resultDiv.innerHTML = `<i class="fas fa-times-circle me-2"></i>${data.message || '测试失败'}`;
+        }
+    })
+    .catch(error => {
+        resultDiv.className = 'test-result error';
+        resultDiv.innerHTML = `<i class="fas fa-exclamation-circle me-2"></i>测试失败：${error.message}`;
+    });
+}
+
+// 保存配置
+document.getElementById('configForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    fetch('/ai_settings/api/config', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            provider: currentProvider,
+            api_key: document.getElementById('api_key').value,
+            base_url: document.getElementById('base_url').value,
+            model: document.getElementById('model').value,
+            enabled: document.getElementById('enabled').checked
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('配置已保存！');
+        } else {
+            alert('保存失败：' + data.message);
+        }
+    })
+    .catch(error => {
+        alert('保存失败：' + error.message);
+    });
+});
+
+// 页面加载时初始化
+document.addEventListener('DOMContentLoaded', function() {
+    selectProvider(currentProvider);
+    
+    // 加载当前配置
+    fetch('/ai_settings/api/config')
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('enabled').checked = data.data.enabled;
+            if (data.data.api_key_configured) {
+                document.getElementById('api_key').value = '已配置';
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

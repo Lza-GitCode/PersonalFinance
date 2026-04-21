@@ -1,0 +1,417 @@
+{% extends "base.html" %}
+
+{% block title %}统计分析 - 个人财务管理系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Dark 主题优化 */
+    [data-theme="dark"] .card {
+        background: #1a1f2e;
+    }
+    
+    [data-theme="dark"] .card-header {
+        background: #252d3d !important;
+        color: #f7fafc !important;
+    }
+    
+    [data-theme="dark"] .card-body {
+        color: var(--text-primary);
+    }
+    
+    [data-theme="dark"] .stats-card .stats-value {
+        color: #f7fafc !important;
+    }
+    
+    [data-theme="dark"] .stats-card .stats-label {
+        color: #a0aec0 !important;
+    }
+    
+    [data-theme="dark"] .table {
+        color: #e2e8f0;
+    }
+    
+    [data-theme="dark"] .table thead th {
+        background: #252d3d;
+        color: #f7fafc !important;
+    }
+    
+    [data-theme="dark"] .table tbody td {
+        border-color: #2d3748;
+        color: #e2e8f0;
+    }
+    
+    [data-theme="dark"] .text-muted {
+        color: #718096 !important;
+    }
+    
+    [data-theme="dark"] .text-success {
+        color: #6ee7b7 !important;
+    }
+    
+    [data-theme="dark"] .text-danger {
+        color: #fc8181 !important;
+    }
+    
+    [data-theme="dark"] .badge {
+        color: #fff !important;
+    }
+    
+    /* 月份选择器优化 */
+    [data-theme="dark"] .dropdown-menu {
+        background: #252d3d;
+        border-color: #2d3748;
+    }
+    
+    [data-theme="dark"] .dropdown-item {
+        color: #e2e8f0;
+    }
+    
+    [data-theme="dark"] .dropdown-item:hover {
+        background: #2d3748;
+        color: #f7fafc;
+    }
+    
+    [data-theme="dark"] .dropdown-header {
+        color: #9ca3af !important;
+    }
+    
+    /* 图表容器优化 */
+    [data-theme="dark"] .chart-container {
+        background: rgba(255,255,255,0.02);
+        border-radius: 8px;
+        padding: 10px;
+    }
+    
+    [data-theme="dark"] .chart-container canvas {
+        filter: brightness(1.15) contrast(1.1);
+    }
+    
+    /* 分类列表优化 */
+    [data-theme="dark"] .small {
+        color: #e2e8f0 !important;
+    }
+    
+    [data-theme="dark"] .fw-bold {
+        color: #f7fafc !important;
+    }
+    
+    /* 报表标题优化 */
+    [data-theme="dark"] .h3,
+    [data-theme="dark"] h1, h2, h3, h4, h5, h6 {
+        color: #f7fafc !important;
+    }
+    
+    [data-theme="dark"] .font-weight-bold {
+        color: #f7fafc !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        <i class="fas fa-chart-line me-2"></i>统计分析
+    </h1>
+    <div class="dropdown">
+        <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+            {{ year }}年{{ month }}月
+        </button>
+        <ul class="dropdown-menu">
+            <li><h6 class="dropdown-header">选择月份</h6></li>
+            {% for m in range(1, 13) %}
+            <li>
+                <a class="dropdown-item {{ 'active' if m == month }}" 
+                   href="{{ url_for('reports.analysis', year=year, month=m) }}">
+                    {{ m }}月
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<!-- 月度汇总 -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card stats-card success h-100">
+            <div class="stats-label">本月收入</div>
+            <div class="stats-value text-success">¥{{ "%.2f"|format(monthly_summary.income) }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stats-card danger h-100">
+            <div class="stats-label">本月支出</div>
+            <div class="stats-value text-danger">¥{{ "%.2f"|format(monthly_summary.expense) }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stats-card primary h-100">
+            <div class="stats-label">本月结余</div>
+            <div class="stats-value {{ 'text-success' if monthly_summary.balance >= 0 else 'text-danger' }}">
+                ¥{{ "%.2f"|format(monthly_summary.balance) }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 图表行 -->
+<div class="row mb-4">
+    <!-- 支出分类饼图 -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-chart-pie me-2"></i>支出分类占比
+                </h6>
+            </div>
+            <div class="card-body">
+                {% if expense_categories %}
+                <div class="chart-container">
+                    <canvas id="expensePieChart"></canvas>
+                </div>
+                <div class="mt-3">
+                    {% for cat in expense_categories[:5] %}
+                    <div class="d-flex justify-content-between mb-1">
+                        <small>
+                            <span class="badge" style="background-color: {{ cat.color }}"></span>
+                            {{ cat.name }}
+                        </small>
+                        <small class="fw-bold">¥{{ "%.2f"|format(cat.total) }}</small>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-chart-pie fa-3x mb-3"></i>
+                    <p>暂无支出数据</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- 收入分类饼图 -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-success">
+                    <i class="fas fa-chart-pie me-2"></i>收入分类占比
+                </h6>
+            </div>
+            <div class="card-body">
+                {% if income_categories %}
+                <div class="chart-container">
+                    <canvas id="incomePieChart"></canvas>
+                </div>
+                <div class="mt-3">
+                    {% for cat in income_categories[:5] %}
+                    <div class="d-flex justify-content-between mb-1">
+                        <small>
+                            <span class="badge" style="background-color: {{ cat.color }}"></span>
+                            {{ cat.name }}
+                        </small>
+                        <small class="fw-bold">¥{{ "%.2f"|format(cat.total) }}</small>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-chart-pie fa-3x mb-3"></i>
+                    <p>暂无收入数据</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 趋势图表 -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-chart-line me-2"></i>{{ year }}年 收支趋势
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-container chart-container-large">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 6 个月汇总 -->
+<div class="card shadow">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-table me-2"></i>近 6 个月汇总
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>月份</th>
+                        <th class="text-success">收入</th>
+                        <th class="text-danger">支出</th>
+                        <th>结余</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for data in six_months_data %}
+                    <tr>
+                        <td>{{ data.month }}</td>
+                        <td class="text-success">¥{{ "%.2f"|format(data.income) }}</td>
+                        <td class="text-danger">¥{{ "%.2f"|format(data.expense) }}</td>
+                        <td class="{{ 'text-success' if data.balance >= 0 else 'text-danger' }}">
+                            ¥{{ "%.2f"|format(data.balance) }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 颜色配置
+const colors = {
+    primary: '#4e73df',
+    success: '#1cc88a',
+    danger: '#e74a3b',
+    warning: '#f6c23e',
+    info: '#36b9cc',
+    purple: '#6f42c1',
+    orange: '#fd7e14',
+    pink: '#e83e8c',
+    teal: '#20c997',
+    cyan: '#007bff'
+};
+
+// 支出分类饼图
+{% if expense_categories %}
+const expenseCtx = document.getElementById('expensePieChart').getContext('2d');
+new Chart(expenseCtx, {
+    type: 'doughnut',
+    data: {
+        labels: [{% for cat in expense_categories %}'{{ cat.name }}',{% endfor %}],
+        datasets: [{
+            data: [{% for cat in expense_categories %}{{ cat.total }},{% endfor %}],
+            backgroundColor: [{% for cat in expense_categories %}'{{ cat.color }}',{% endfor %}],
+            borderWidth: 2,
+            borderColor: '#fff'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    padding: 15,
+                    font: { size: 11 }
+                }
+            }
+        }
+    }
+});
+{% endif %}
+
+// 收入分类饼图
+{% if income_categories %}
+const incomeCtx = document.getElementById('incomePieChart').getContext('2d');
+new Chart(incomeCtx, {
+    type: 'doughnut',
+    data: {
+        labels: [{% for cat in income_categories %}'{{ cat.name }}',{% endfor %}],
+        datasets: [{
+            data: [{% for cat in income_categories %}{{ cat.total }},{% endfor %}],
+            backgroundColor: [{% for cat in income_categories %}'{{ cat.color }}',{% endfor %}],
+            borderWidth: 2,
+            borderColor: '#fff'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    padding: 15,
+                    font: { size: 11 }
+                }
+            }
+        }
+    }
+});
+{% endif %}
+
+// 趋势图
+const trendCtx = document.getElementById('trendChart').getContext('2d');
+new Chart(trendCtx, {
+    type: 'line',
+    data: {
+        labels: ['1 月', '2 月', '3 月', '4 月', '5 月', '6 月', '7 月', '8 月', '9 月', '10 月', '11 月', '12 月'],
+        datasets: [
+            {
+                label: '收入',
+                data: [
+                    {{ income_trend.get('1', 0) }}, {{ income_trend.get('2', 0) }}, {{ income_trend.get('3', 0) }},
+                    {{ income_trend.get('4', 0) }}, {{ income_trend.get('5', 0) }}, {{ income_trend.get('6', 0) }},
+                    {{ income_trend.get('7', 0) }}, {{ income_trend.get('8', 0) }}, {{ income_trend.get('9', 0) }},
+                    {{ income_trend.get('10', 0) }}, {{ income_trend.get('11', 0) }}, {{ income_trend.get('12', 0) }}
+                ],
+                borderColor: colors.success,
+                backgroundColor: 'rgba(28, 200, 138, 0.1)',
+                tension: 0.4,
+                fill: true
+            },
+            {
+                label: '支出',
+                data: [
+                    {{ expense_trend.get('1', 0) }}, {{ expense_trend.get('2', 0) }}, {{ expense_trend.get('3', 0) }},
+                    {{ expense_trend.get('4', 0) }}, {{ expense_trend.get('5', 0) }}, {{ expense_trend.get('6', 0) }},
+                    {{ expense_trend.get('7', 0) }}, {{ expense_trend.get('8', 0) }}, {{ expense_trend.get('9', 0) }},
+                    {{ expense_trend.get('10', 0) }}, {{ expense_trend.get('11', 0) }}, {{ expense_trend.get('12', 0) }}
+                ],
+                borderColor: colors.danger,
+                backgroundColor: 'rgba(231, 74, 59, 0.1)',
+                tension: 0.4,
+                fill: true
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'top'
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                grid: {
+                    color: 'rgba(0, 0, 0, 0.05)'
+                }
+            },
+            x: {
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

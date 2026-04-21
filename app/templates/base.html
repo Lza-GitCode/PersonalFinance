@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}个人财务管理系统{% endblock %}</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- 自定义 CSS -->
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    
+    <style>
+        /* 主题切换按钮样式 */
+        .theme-switch {
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 50%;
+            transition: background-color 0.3s;
+        }
+        .theme-switch:hover {
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+        [data-theme="dark"] .theme-switch:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        /* 顶部导航栏优化 */
+        .topbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 70px;
+            z-index: 1000;
+            padding-left: 260px; /* 侧边栏宽度 */
+        }
+        
+        .topbar .navbar {
+            height: 100%;
+        }
+        
+        /* 品牌标题居中 */
+        .topbar-brand {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--primary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .topbar-brand:hover {
+            color: var(--primary-dark);
+        }
+        
+        /* 主内容区域调整 */
+        .main-content {
+            margin-top: 70px; /* 顶栏高度 */
+            margin-left: 260px; /* 侧边栏宽度 */
+            min-height: 100vh;
+        }
+        
+        /* 侧边栏固定 - 从顶部开始 */
+        .sidebar {
+            position: fixed;
+            top: 70px; /* 从顶栏下方开始 */
+            left: 0;
+            width: 260px;
+            height: calc(100vh - 70px);
+            overflow-y: auto;
+            z-index: 1001;
+            padding-top: 1.25rem; /* 顶部留白约 0.1cm+，增加美观度 */
+        }
+        
+        /* 侧边栏菜单项间距优化 */
+        .sidebar .nav-item {
+            margin-bottom: 0.25rem;
+        }
+        
+        .sidebar .nav-link {
+            padding: 0.875rem 1.5rem; /* 稍微减小内边距 */
+        }
+        
+        /* 侧边栏品牌隐藏（已移到顶栏） */
+        .sidebar-brand {
+            display: none;
+        }
+        
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .topbar {
+                padding-left: 0;
+            }
+            
+            .topbar-brand {
+                left: 50%;
+                font-size: 1.1rem;
+            }
+            
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+                top: 70px;
+                height: calc(100vh - 70px);
+            }
+            
+            .sidebar.show {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+        }
+        
+        /* Dark 主题适配 */
+        [data-theme="dark"] .topbar-brand {
+            color: #6a8fef;
+        }
+        
+        [data-theme="dark"] .topbar-brand:hover {
+            color: #8a9fef;
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <script>
+        // 页面加载时应用主题
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+    {% if current_user.is_authenticated %}
+    <!-- 侧边栏 -->
+    <div class="sidebar" id="sidebar">
+        <ul class="nav flex-column pt-3">
+            <li class="nav-item">
+                <a class="nav-link {{ 'active' if request.endpoint == 'main.dashboard' else '' }}" href="{{ url_for('main.dashboard') }}">
+                    <i class="fas fa-fw fa-tachometer-alt"></i>
+                    <span>仪表盘</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ 'active' if request.endpoint and 'transactions' in request.endpoint else '' }}" href="{{ url_for('transactions.index') }}">
+                    <i class="fas fa-fw fa-exchange-alt"></i>
+                    <span>收支管理</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ 'active' if request.endpoint and 'categories' in request.endpoint else '' }}" href="{{ url_for('categories.index') }}">
+                    <i class="fas fa-fw fa-folder"></i>
+                    <span>分类管理</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ 'active' if request.endpoint and 'budgets' in request.endpoint else '' }}" href="{{ url_for('budgets.index') }}">
+                    <i class="fas fa-fw fa-chart-pie"></i>
+                    <span>预算管理</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ 'active' if request.endpoint and 'reminders' in request.endpoint else '' }}" href="{{ url_for('reminders.index') }}">
+                    <i class="fas fa-fw fa-bell"></i>
+                    <span>账单提醒</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ 'active' if request.endpoint and 'reports' in request.endpoint else '' }}" href="{{ url_for('reports.analysis') }}">
+                    <i class="fas fa-fw fa-chart-line"></i>
+                    <span>统计报表</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ 'active' if request.endpoint == 'ai.chat_page' else '' }}" href="{{ url_for('ai.chat_page') }}">
+                    <i class="fas fa-fw fa-robot"></i>
+                    <span>AI 助手</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ 'active' if request.endpoint == 'auth.profile' else '' }}" href="{{ url_for('auth.profile') }}">
+                    <i class="fas fa-fw fa-user"></i>
+                    <span>个人资料</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+    
+    <!-- 主内容区域 -->
+    <div class="main-content">
+        <!-- 顶部导航栏 -->
+        <nav class="navbar navbar-expand topbar">
+            <div class="container-fluid">
+                <!-- 左侧：移动端菜单按钮 -->
+                <button class="btn btn-link d-md-none" id="sidebarToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <!-- 中央：品牌标题 -->
+                <a href="{{ url_for('main.dashboard') }}" class="topbar-brand">
+                    <i class="fas fa-wallet"></i>
+                    <span>个人财务管理</span>
+                </a>
+                
+                <!-- 右侧：用户菜单 -->
+                <div class="ms-auto d-flex align-items-center">
+                        <!-- 主题切换按钮 -->
+                        <div class="theme-switch me-3" id="themeToggle" title="切换主题">
+                            <i class="fas fa-moon fa-lg" id="themeIcon"></i>
+                        </div>
+                        
+                        <!-- 通知下拉 -->
+                        <div class="dropdown me-3">
+                            <a class="nav-link position-relative" href="#" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-bell fa-lg"></i>
+                                {% if due_reminders and due_reminders|length > 0 %}
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                    {{ due_reminders|length }}
+                                </span>
+                                {% endif %}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end shadow">
+                                <li><h6 class="dropdown-header">到期提醒</h6></li>
+                                {% if due_reminders and due_reminders|length > 0 %}
+                                    {% for reminder in due_reminders[:5] %}
+                                    <li>
+                                        <a class="dropdown-item" href="{{ url_for('reminders.index') }}">
+                                            <small class="text-danger">{{ reminder.name }}</small>
+                                            <br>
+                                            <span class="text-muted">¥{{ reminder.amount }} - {{ reminder.next_due_date.strftime('%m-%d') }}</span>
+                                        </a>
+                                    </li>
+                                    {% endfor %}
+                                {% else %}
+                                <li><a class="dropdown-item text-muted" href="#">暂无到期提醒</a></li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                        
+                        <!-- 用户下拉 -->
+                        <div class="dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
+                                <span class="me-2 d-none d-lg-inline text-gray-600 small">{{ current_user.username }}</span>
+                                <img class="img-profile rounded-circle" src="https://ui-avatars.com/api/?name={{ current_user.username }}&background=4e73df&color=fff" width="32" height="32">
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end shadow">
+                                <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}"><i class="fas fa-user fa-sm fa-fw me-2"></i>个人资料</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt fa-sm fa-fw me-2"></i>退出登录</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- 页面内容 -->
+            <div class="container-fluid py-4">
+                <!-- 消息提示 -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'danger' else category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    {% else %}
+    <!-- 未登录时的简单布局 -->
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'danger' else category }} alert-dismissible fade show mt-3" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content_guest %}{% endblock %}
+    </div>
+    {% endif %}
+    
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- 自定义 JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

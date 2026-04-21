@@ -1,0 +1,507 @@
+{% extends "base.html" %}
+
+{% block title %}AI 财务助手 - 个人财务管理系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chat-container {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    
+    .chat-box {
+        height: 500px;
+        overflow-y: auto;
+        background: #f8f9fc;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    
+    .message {
+        margin-bottom: 15px;
+        display: flex;
+        align-items: flex-start;
+    }
+    
+    .message.user {
+        flex-direction: row-reverse;
+    }
+    
+    .message-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    
+    .message.ai .message-avatar {
+        background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        color: white;
+    }
+    
+    .message.user .message-avatar {
+        background: #1cc88a;
+        color: white;
+        margin-left: 10px;
+    }
+    
+    .message.ai .message-avatar {
+        margin-right: 10px;
+    }
+    
+    .message-content {
+        max-width: 70%;
+        padding: 12px 16px;
+        border-radius: 18px;
+        position: relative;
+    }
+    
+    .message.ai .message-content {
+        background: white;
+        border-bottom-left-radius: 4px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    
+    .message.user .message-content {
+        background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        color: white;
+        border-bottom-right-radius: 4px;
+    }
+    
+    .message-time {
+        font-size: 12px;
+        color: #999;
+        margin-top: 5px;
+    }
+    
+    .message.user .message-time {
+        text-align: right;
+    }
+    
+    .input-area {
+        position: relative;
+    }
+    
+    .input-area input {
+        padding-right: 120px;
+        border-radius: 25px;
+        border: 2px solid #e3e6f0;
+        padding: 12px 20px;
+    }
+    
+    .input-area input:focus {
+        border-color: #4e73df;
+    }
+    
+    .send-btn {
+        position: absolute;
+        right: 5px;
+        top: 50%;
+        transform: translateY(-50%);
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .quick-questions {
+        margin-top: 15px;
+    }
+    
+    .quick-question {
+        display: inline-block;
+        margin: 5px;
+        padding: 8px 15px;
+        background: white;
+        border: 1px solid #e3e6f0;
+        border-radius: 20px;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-size: 14px;
+    }
+    
+    .quick-question:hover {
+        background: #4e73df;
+        color: white;
+        border-color: #4e73df;
+    }
+    
+    .typing-indicator {
+        display: none;
+        padding: 10px 0;
+    }
+    
+    .typing-indicator span {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        background: #ccc;
+        border-radius: 50%;
+        margin: 0 2px;
+        animation: typing 1.4s infinite;
+    }
+    
+    .typing-indicator span:nth-child(2) {
+        animation-delay: 0.2s;
+    }
+    
+    .typing-indicator span:nth-child(3) {
+        animation-delay: 0.4s;
+    }
+    
+    @keyframes typing {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-5px); }
+    }
+    
+    /* 深色主题支持 */
+    [data-theme="dark"] .chat-box {
+        background: #0f1419;
+    }
+    
+    [data-theme="dark"] .message.ai .message-content {
+        background: #1a1f2e;
+        color: #f7fafc !important;
+    }
+    
+    [data-theme="dark"] .message.ai {
+        color: #f7fafc !important;
+    }
+    
+    [data-theme="dark"] .message.ai .message-content strong {
+        color: #fff !important;
+    }
+    
+    [data-theme="dark"] .message.ai .message-content br {
+        color: #a0aec0;
+    }
+
+    [data-theme="dark"] .quick-question {
+        background: #1a1f2e;
+        border-color: #2d3748;
+        color: #e2e8f0;
+    }
+    
+    [data-theme="dark"] .quick-question:hover {
+        background: #4e73df;
+        color: #fff !important;
+        border-color: #4e73df;
+    }
+    
+    [data-theme="dark"] .input-area input {
+        background: #1a1f2e;
+        border-color: #2d3748;
+        color: #f7fafc;
+    }
+    
+    [data-theme="dark"] .input-area input::placeholder {
+        color: #718096;
+    }
+    
+    [data-theme="dark"] .message-time {
+        color: #718096;
+    }
+    
+    [data-theme="dark"] .card {
+        background: #1a1f2e;
+    }
+    
+    [data-theme="dark"] .card-header {
+        background: #252d3d;
+        color: #f7fafc !important;
+    }
+    
+    [data-theme="dark"] .typing-indicator span {
+        background: #718096;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat-container">
+    <div class="card shadow">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <h5 class="m-0 font-weight-bold text-primary">
+                <i class="fas fa-robot me-2"></i>AI 财务助手
+            </h5>
+            <div>
+                <a href="{{ url_for('ai_settings.settings_page') }}" class="btn btn-sm btn-outline-info me-2" title="AI 设置">
+                    <i class="fas fa-cog"></i>
+                </a>
+                <button class="btn btn-sm btn-outline-secondary" onclick="clearHistory()" title="清空对话">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <!-- 聊天区域 -->
+            <div class="chat-box" id="chatBox">
+                <!-- 欢迎消息 -->
+                <div class="message ai">
+                    <div class="message-avatar">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div>
+                        <div class="message-content">
+                            您好！我是您的智能财务助手 💰
+                            <br><br>
+                            我可以帮您：
+                            <br>• 查询收支情况
+                            <br>• 分析消费习惯
+                            <br>• 提供预算建议
+                            <br><br>
+                            请问有什么可以帮您？
+                        </div>
+                        <div class="message-time">刚刚</div>
+                    </div>
+                </div>
+                
+                <!-- 打字指示器 -->
+                <div class="typing-indicator" id="typingIndicator">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+            
+            <!-- 快捷问题 -->
+            <div class="quick-questions">
+                <div class="quick-question" data-question="我这个月花了多少钱？">
+                    💸 这个月花了多少钱？
+                </div>
+                <div class="quick-question" data-question="我的收入是多少？">
+                    💰 我的收入是多少？
+                </div>
+                <div class="quick-question" data-question="餐饮支出了多少？">
+                    🍽️ 餐饮支出了多少？
+                </div>
+                <div class="quick-question" data-question="比上个月支出多了吗？">
+                    📊 比上月支出多了吗？
+                </div>
+            </div>
+            
+            <!-- 输入区域 -->
+            <div class="input-area mt-3">
+                <input type="text" id="messageInput" class="form-control" 
+                       placeholder="输入您的问题，如：我这个月花了多少钱？">
+                <button id="sendBtn" class="btn btn-primary send-btn">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="text/javascript">
+var sessionId = '{{ current_user.id }}';
+var isWaiting = false;
+
+function initChat() {
+    var input = document.getElementById('messageInput');
+    var sendBtn = document.getElementById('sendBtn');
+    var quickQuestions = document.querySelectorAll('.quick-question');
+    
+    if (input) {
+        input.focus();
+        input.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+    }
+    
+    if (sendBtn) {
+        sendBtn.addEventListener('click', sendMessage);
+    }
+    
+    quickQuestions.forEach(function(el) {
+        el.addEventListener('click', function() {
+            var question = this.getAttribute('data-question');
+            if (question && !isWaiting) {
+                addMessage(question, 'user');
+                sendToAI(question);
+            }
+        });
+    });
+    
+    loadHistory();
+}
+
+function sendMessage() {
+    var input = document.getElementById('messageInput');
+    var message = input ? input.value.trim() : '';
+    
+    if (!message || isWaiting) {
+        return;
+    }
+    
+    addMessage(message, 'user');
+    if (input) input.value = '';
+    sendToAI(message);
+}
+
+function sendToAI(message) {
+    isWaiting = true;
+    showTyping();
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/ai/api/chat', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.withCredentials = true;
+    
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+            hideTyping();
+            isWaiting = false;
+            
+            if (xhr.status === 200) {
+                try {
+                    var data = JSON.parse(xhr.responseText);
+                    if (data.success && data.data && data.data.answer) {
+                        addMessage(data.data.answer, 'ai');
+                        sessionId = data.session_id;
+                    } else {
+                        addMessage('抱歉：' + (data.message || '出现了一些问题'), 'ai');
+                    }
+                } catch (e) {
+                    addMessage('抱歉，解析响应失败', 'ai');
+                }
+            } else {
+                addMessage('网络错误：HTTP ' + xhr.status, 'ai');
+            }
+        }
+    };
+    
+    xhr.onerror = function() {
+        hideTyping();
+        isWaiting = false;
+        addMessage('网络连接失败', 'ai');
+    };
+    
+    xhr.timeout = 30000;
+    xhr.ontimeout = function() {
+        hideTyping();
+        isWaiting = false;
+        addMessage('请求超时，请稍后再试', 'ai');
+    };
+    
+    xhr.send(JSON.stringify({
+        message: message,
+        session_id: sessionId
+    }));
+}
+
+function loadHistory() {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/ai/api/history?per_page=100&t=' + new Date().getTime(), true);
+    xhr.withCredentials = true;
+    
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+            try {
+                var data = JSON.parse(xhr.responseText);
+                if (data.success && data.data.length > 0) {
+                    var chatBox = document.getElementById('chatBox');
+                    var welcomeMessage = chatBox.querySelector('.message.ai');
+                    chatBox.innerHTML = '';
+                    if (welcomeMessage) {
+                        chatBox.appendChild(welcomeMessage);
+                    }
+                    
+                    for (var i = 0; i < data.data.length; i++) {
+                        addMessage(data.data[i].question, 'user', false);
+                        addMessage(data.data[i].answer, 'ai', false);
+                    }
+                    
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                }
+            } catch (e) {
+                console.error('解析历史对话失败:', e);
+            }
+        }
+    };
+    
+    xhr.send();
+}
+
+function clearHistory() {
+    if (!confirm('确定要清空所有对话记录吗？此操作不可恢复。')) {
+        return;
+    }
+    
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/ai/api/clear-history', true);
+    xhr.withCredentials = true;
+    
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+            try {
+                var data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    var chatBox = document.getElementById('chatBox');
+                    var welcomeMessage = chatBox.querySelector('.message.ai');
+                    chatBox.innerHTML = '';
+                    if (welcomeMessage) {
+                        chatBox.appendChild(welcomeMessage);
+                    }
+                    alert('对话记录已清空');
+                } else {
+                    alert('清空失败：' + data.message);
+                }
+            } catch (e) {
+                alert('清空失败：解析响应失败');
+            }
+        }
+    };
+    
+    xhr.send();
+}
+
+function addMessage(text, type, scroll) {
+    if (scroll === undefined) scroll = true;
+    
+    var chatBox = document.getElementById('chatBox');
+    var typingIndicator = document.getElementById('typingIndicator');
+
+    var messageDiv = document.createElement('div');
+    messageDiv.className = 'message ' + type;
+
+    var avatarIcon = type === 'ai' ? 'fa-robot' : 'fa-user';
+
+    var now = new Date();
+    var timeStr = now.toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit'});
+
+    var formattedText = text.replace(/\n/g, '<br>');
+
+    messageDiv.innerHTML = '<div class="message-avatar"><i class="fas ' + avatarIcon + '"></i></div><div><div class="message-content">' + formattedText + '</div><div class="message-time">' + timeStr + '</div></div>';
+
+    chatBox.insertBefore(messageDiv, typingIndicator);
+    
+    if (scroll) {
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+}
+
+function showTyping() {
+    var indicator = document.getElementById('typingIndicator');
+    if (indicator) indicator.style.display = 'block';
+    var chatBox = document.getElementById('chatBox');
+    if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function hideTyping() {
+    var indicator = document.getElementById('typingIndicator');
+    if (indicator) indicator.style.display = 'none';
+}
+
+document.addEventListener('DOMContentLoaded', initChat);
+</script>
+{% endblock %}

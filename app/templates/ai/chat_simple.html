@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}AI财务助手{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="chat-container">
+        <div class="chat-header">
+            <h2>🤖 AI财务助手</h2>
+        </div>
+        
+        <div id="chatBox" class="chat-box">
+            <div class="message ai">
+                <div class="message-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div>
+                    <div class="message-content">
+                        您好！我是您的AI财务助手。请问有什么可以帮您？
+                    </div>
+                    <div class="message-time">刚刚</div>
+                </div>
+            </div>
+            
+            <div id="typingIndicator" class="typing-indicator" style="display:none;">
+                <div class="typing-dots">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="quick-questions">
+            <button class="btn btn-outline-secondary m-1" onclick="sendMessageText('这个月花了多少钱？')">💸 这个月花了多少钱？</button>
+            <button class="btn btn-outline-secondary m-1" onclick="sendMessageText('我的收入是多少？')">💰 我的收入是多少？</button>
+            <button class="btn btn-outline-secondary m-1" onclick="sendMessageText('餐饮支出了多少？')">🍽️ 餐饮支出了多少？</button>
+        </div>
+        
+        <div class="input-area mt-3">
+            <input type="text" id="messageInput" class="form-control" 
+                   placeholder="输入您的问题，如：我这个月花了多少钱？">
+            <button id="sendBtn" class="btn btn-primary">发送</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="text/javascript">
+var sessionId = '{{ current_user.id }}';
+var isWaiting = false;
+
+function initChat() {
+    var input = document.getElementById('messageInput');
+    var sendBtn = document.getElementById('sendBtn');
+    
+    if (input) {
+        input.focus();
+        input.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+    }
+    
+    if (sendBtn) {
+        sendBtn.addEventListener('click', sendMessage);
+    }
+}
+
+function sendMessage() {
+    var input = document.getElementById('messageInput');
+    var message = input ? input.value.trim() : '';
+    
+    if (!message || isWaiting) return;
+    
+    addMessage(message, 'user');
+    if (input) input.value = '';
+    sendToAI(message);
+}
+
+function sendMessageText(text) {
+    if (isWaiting) return;
+    addMessage(text, 'user');
+    sendToAI(text);
+}
+
+function sendToAI(message) {
+    isWaiting = true;
+    showTyping();
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/ai/api/chat', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.withCredentials = true;
+    
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+            hideTyping();
+            isWaiting = false;
+            
+            if (xhr.status === 200) {
+                try {
+                    var data = JSON.parse(xhr.responseText);
+                    if (data.success && data.data && data.data.answer) {
+                        addMessage(data.data.answer, 'ai');
+                        sessionId = data.session_id;
+                    } else {
+                        addMessage('抱歉：' + (data.message || '出现了一些问题'), 'ai');
+                    }
+                } catch (e) {
+                    addMessage('抱歉，解析响应失败', 'ai');
+                }
+            } else {
+                addMessage('网络错误：HTTP ' + xhr.status, 'ai');
+            }
+        }
+    };
+    
+    xhr.onerror = function() {
+        hideTyping();
+        isWaiting = false;
+        addMessage('网络连接失败', 'ai');
+    };
+    
+    xhr.timeout = 30000;
+    xhr.ontimeout = function() {
+        hideTyping();
+        isWaiting = false;
+        addMessage('请求超时，请稍后再试', 'ai');
+    };
+    
+    xhr.send(JSON.stringify({message: message, session_id: sessionId}));
+}
+
+function addMessage(text, type) {
+    var chatBox = document.getElementById('chatBox');
+    var typingIndicator = document.getElementById('typingIndicator');
+
+    var messageDiv = document.createElement('div');
+    messageDiv.className = 'message ' + type;
+
+    var avatarIcon = type === 'ai' ? 'fa-robot' : 'fa-user';
+
+    var now = new Date();
+    var timeStr = now.toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit'});
+
+    var formattedText = text.replace(/\n/g, '<br>');
+
+    messageDiv.innerHTML = '<div class="message-avatar"><i class="fas ' + avatarIcon + '"></i></div><div><div class="message-content">' + formattedText + '</div><div class="message-time">' + timeStr + '</div></div>';
+
+    chatBox.insertBefore(messageDiv, typingIndicator);
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function showTyping() {
+    var indicator = document.getElementById('typingIndicator');
+    if (indicator) indicator.style.display = 'block';
+    var chatBox = document.getElementById('chatBox');
+    if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function hideTyping() {
+    var indicator = document.getElementById('typingIndicator');
+    if (indicator) indicator.style.display = 'none';
+}
+
+document.addEventListener('DOMContentLoaded', initChat);
+</script>
+{% endblock %}

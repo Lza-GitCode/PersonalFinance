@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(taskkill *)",
+      "Bash(venv\\scripts\\activate)",
+      "Bash(python *)",
+      "Bash(timeout *)",
+      "Bash(curl *)",
+      "Bash(findstr *)",
+      "Bash(tasklist)",
+      "Bash(venv\\scripts\\python.exe *)",
+      "Bash(netstat *)",
+      "Bash(echo.)",
+      "Read(E:\\Obsidian库\\经验库\\嵌入式软件/**)"
+    ]
+  },
+  "$version": 3
+}

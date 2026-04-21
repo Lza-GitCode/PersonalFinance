@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>短信登录测试</title>
+    <style>
+        body { font-family: Arial, max-width: 600px; margin: 50px auto; padding: 20px; }
+        .form-group { margin: 15px 0; }
+        label { display: block; margin-bottom: 5px; }
+        input { padding: 8px; width: 300px; }
+        button { padding: 10px 20px; background: #4e73df; color: white; border: none; cursor: pointer; }
+        #result { margin-top: 20px; padding: 10px; border: 1px solid #ddd; }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>短信登录测试</h1>
+    
+    <div class="form-group">
+        <label>手机号：</label>
+        <input type="text" id="phone" placeholder="请输入 11 位手机号" maxlength="11">
+    </div>
+    
+    <button onclick="sendCode()" id="sendBtn">获取验证码</button>
+    
+    <div class="form-group">
+        <label>验证码：</label>
+        <input type="text" id="smsCode" placeholder="请输入 6 位验证码" maxlength="6">
+    </div>
+    
+    <button onclick="verifyCode()" id="verifyBtn">验证并登录</button>
+    
+    <div id="result"></div>
+    
+    <script>
+        let currentPhone = '';
+        
+        function getCSRFToken() {
+            // 从登录页面获取 CSRF token
+            return '';  // 测试时可以不需要
+        }
+        
+        async function sendCode() {
+            const phone = document.getElementById('phone').value.trim();
+            const resultDiv = document.getElementById('result');
+            const sendBtn = document.getElementById('sendBtn');
+            
+            if (!phone || !/^1\d{10}$/.test(phone)) {
+                resultDiv.innerHTML = '<span class="error">请输入有效的 11 位手机号</span>';
+                return;
+            }
+            
+            currentPhone = phone;
+            sendBtn.disabled = true;
+            sendBtn.textContent = '发送中...';
+            
+            try {
+                const response = await fetch('/auth/sms/send', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        phone: phone,
+                        action: 'login'
+                    })
+                });
+                
+                console.log('响应状态:', response.status);
+                console.log('响应头:', response.headers.get('content-type'));
+                
+                const contentType = response.headers.get('content-type');
+                let data;
+                
+                if (contentType && contentType.includes('application/json')) {
+                    data = await response.json();
+                } else {
+                    const text = await response.text();
+                    console.error('非 JSON 响应:', text);
+                    throw new Error('服务器返回了非 JSON 响应：' + text.substring(0, 100));
+                }
+                
+                if (data.success) {
+                    resultDiv.innerHTML = '<span class="success">✓ ' + data.message + '</span>';
+                    if (data.test_code) {
+                        resultDiv.innerHTML += '<br><br><strong>测试验证码：</strong><span style="font-size:24px;color:red;">' + data.test_code + '</span>';
+                    }
+                    startCountdown();
+                } else {
+                    resultDiv.innerHTML = '<span class="error">✗ ' + data.message + '</span>';
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = '获取验证码';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = '<span class="error">✗ 发送失败：' + error.message + '</span>';
+                sendBtn.disabled = false;
+                sendBtn.textContent = '获取验证码';
+            }
+        }
+        
+        function startCountdown() {
+            let countdown = 60;
+            const sendBtn = document.getElementById('sendBtn');
+            
+            const timer = setInterval(() => {
+                if (countdown <= 0) {
+                    clearInterval(timer);
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = '获取验证码';
+                } else {
+                    sendBtn.textContent = countdown + '秒后重试';
+                    countdown--;
+                }
+            }, 1000);
+        }
+        
+        async function verifyCode() {
+            const smsCode = document.getElementById('smsCode').value.trim();
+            const resultDiv = document.getElementById('result');
+            
+            if (!smsCode || smsCode.length !== 6) {
+                resultDiv.innerHTML += '<br><span class="error">请输入 6 位验证码</span>';
+                return;
+            }
+            
+            try {
+                const response = await fetch('/auth/sms/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: `phone=${currentPhone}&sms_code=${smsCode}&submit=登录`
+                });
+                
+                if (response.ok) {
+                    resultDiv.innerHTML += '<br><span class="success">✓ 验证成功！正在跳转...</span>';
+                    window.location.href = '/dashboard';
+                } else {
+                    resultDiv.innerHTML += '<br><span class="error">✗ 验证失败，请检查验证码</span>';
+                }
+            } catch (error) {
+                resultDiv.innerHTML += '<br><span class="error">✗ 错误：' + error.message + '</span>';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>AI 聊天测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        #output { background: #f0f0f0; padding: 10px; margin-top: 20px; border-radius: 5px; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        input { padding: 10px; width: 400px; margin: 5px; }
+    </style>
+</head>
+<body>
+    <h1>AI 聊天功能测试</h1>
+    
+    <div>
+        <input type="text" id="messageInput" placeholder="输入消息...">
+        <button onclick="sendMessage()">发送</button>
+        <button onclick="clearOutput()">清空</button>
+    </div>
+    
+    <div id="output"></div>
+    
+    <script>
+        let sessionId = 'test';
+        
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) {
+                alert('请输入消息');
+                return;
+            }
+            
+            log('发送：' + message);
+            
+            try {
+                const response = await fetch('/ai/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        session_id: sessionId
+                    })
+                });
+                
+                log('响应状态：' + response.status);
+                
+                const data = await response.json();
+                log('响应数据：' + JSON.stringify(data, null, 2));
+                
+                if (data.success) {
+                    log('AI 回复：' + data.data.answer);
+                } else {
+                    log('错误：' + data.message);
+                }
+            } catch (error) {
+                log('请求失败：' + error.message);
+            }
+            
+            input.value = '';
+        }
+        
+        function log(text) {
+            const output = document.getElementById('output');
+            output.innerHTML += '<div>' + text + '</div><hr>';
+            output.scrollTop = output.scrollHeight;
+        }
+        
+        function clearOutput() {
+            document.getElementById('output').innerHTML = '';
+        }
+        
+        // 回车发送
+        document.getElementById('messageInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        log('=== 测试页面已加载 ===');
+        log('后端地址：http://localhost:5000/ai/api/chat');
+    </script>
+</body>
+</html>
